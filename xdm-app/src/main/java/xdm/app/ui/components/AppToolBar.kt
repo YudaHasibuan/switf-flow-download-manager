@@ -76,29 +76,29 @@ class AppToolBar(
         this.sortMenu = createSortMenu()
         this.newMenu = createNewMenu()
         // Opens the kind-of-download menu; the main window's TOOL_DOWNLOAD action is its first item.
-        this.btnNew = createToolButton(RemixIcon.ADD_LARGE_FILL, {}, "TOOL_DOWNLOAD", Color.gray)
+        this.btnNew = createToolButton(RemixIcon.ADD_LARGE_FILL, {}, "TOOL_DOWNLOAD", AppTheme.accent)
         this.btnNew.addActionListener {
             showMenu(btnNew, newMenu, alignStart = true)
         }
         this.btnNewGap = Box.createRigidArea(scaledSize(5, 0))
 
-        this.btnClear = createToolButton(RemixIcon.DELETE_BIN_LINE, buttonCallback, "TOOL_CLEAR", Color.gray)
+        this.btnClear = createToolButton(RemixIcon.DELETE_BIN_LINE, buttonCallback, "TOOL_CLEAR", AppTheme.sidebarIcon)
         this.btnClearGap = Box.createRigidArea(scaledSize(5, 0))
 
-        this.btnDelete = createToolButton(RemixIcon.DELETE_BIN_LINE, buttonCallback, "TOOL_DELETE", Color.gray)
+        this.btnDelete = createToolButton(RemixIcon.DELETE_BIN_LINE, buttonCallback, "TOOL_DELETE", AppTheme.sidebarIcon)
         this.btnDeleteGap = Box.createRigidArea(scaledSize(5, 0))
 
-        this.btnSort = createToolButton(RemixIcon.SORT_DESC, buttonCallback, "TOOL_SORT", Color.gray) // "Stop all");
+        this.btnSort = createToolButton(RemixIcon.SORT_DESC, buttonCallback, "TOOL_SORT", AppTheme.sidebarIcon) // "Stop all");
         this.btnSort.addActionListener {
             showMenu(btnSort, sortMenu)
         }
         this.btnSortGap = Box.createRigidArea(scaledSize(5, 0))
 
-        this.btnSettings = createToolButton(RemixIcon.SETTINGS_4_LINE, buttonCallback, "TOOL_SETTINGS", Color.gray) // "Settings");
+        this.btnSettings = createToolButton(RemixIcon.SETTINGS_4_LINE, buttonCallback, "TOOL_SETTINGS", AppTheme.sidebarIcon) // "Settings");
         this.btnSettingsGap = Box.createRigidArea(scaledSize(5, 0))
         this.btnSettings.addActionListener { showSettings() }
 
-        this.btnMenu = createToolButton(RemixIcon.MENU_LINE, Color.gray)
+        this.btnMenu = createToolButton(RemixIcon.MENU_LINE, AppTheme.sidebarIcon)
         btnMenu.addActionListener {
             showMenu(btnMenu, contextMenu)
         }
@@ -123,10 +123,10 @@ class AppToolBar(
             addActionListener {
                 searchCallback(this.text)
             }
-            putClientProperty(FlatClientProperties.STYLE, "arc: 10")
+            putClientProperty(FlatClientProperties.STYLE, "arc: 16")
             putClientProperty("JTextField.placeholderText", text("SEARCH"))
             putClientProperty(
-                "JTextField.trailingIcon", createIcon(RemixIcon.SEARCH_LINE, 16, Color.GRAY)
+                "JTextField.trailingIcon", createIcon(RemixIcon.SEARCH_LINE, 16, AppTheme.sidebarIcon)
             )
         }
         val d = txtSearch.preferredSize

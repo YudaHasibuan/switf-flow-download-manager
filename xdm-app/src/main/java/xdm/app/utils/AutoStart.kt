@@ -30,7 +30,7 @@ import java.io.File
  */
 object AutoStart {
     private const val LABEL = "app.xdm.autostart"
-    private const val APP_NAME = "Xtreme Download Manager"
+    private const val APP_NAME = "SwiftFlow Manager"
 
     /** Relative to HKCU - [Win32Registry] works there and nowhere else. */
     private const val WIN_RUN_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"

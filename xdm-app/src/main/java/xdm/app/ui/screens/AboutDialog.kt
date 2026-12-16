@@ -28,18 +28,19 @@ class AboutDialog private constructor(owner: Window?) : JDialog(owner) {
         /** Opens About, or brings the open one forward. Owned by [parent]'s window while that is on screen. EDT only. */
         fun open(parent: Component?) = SingleWindows.show(AboutDialog::class) { AboutDialog(shownWindow(parent)) }
 
-        private const val GITHUB_REPO_URL = "https://github.com/subhra74/xdm"
+        private const val GITHUB_REPO_URL = "https://github.com/YudaHasibuan/switf-flow-download-manager"
+        private const val UPSTREAM_REPO_URL = "https://github.com/subhra74/xdm"
     }
 
     init {
-        setSize(400.px, 380.px)
-        title = "About XDM"
+        setSize(420.px, 410.px)
+        title = "About SwiftFlow Manager"
         if (owner == null) iconImages = windowIconImages
         defaultCloseOperation = DISPOSE_ON_CLOSE
         isResizable = false
 
         val panel = JPanel(GridBagLayout()).apply {
-            border = ScaledEmptyBorder(30, 40, 30, 40)
+            border = ScaledEmptyBorder(28, 40, 28, 40)
         }
 
         val logoIcon = try {
@@ -53,23 +54,36 @@ class AboutDialog private constructor(owner: Window?) : JDialog(owner) {
         }
 
         val version = UpdateChecker.loadConfig()?.currentVersion ?: ""
-        val appName = JLabel("Xtreme Download Manager $version".trim()).apply {
-            font = font.deriveFont(Font.PLAIN, 16f.px)
+        val appName = JLabel("SwiftFlow Manager $version".trim()).apply {
+            font = font.deriveFont(Font.BOLD, 16f.px)
             horizontalAlignment = SwingConstants.CENTER
         }
 
-        val copyright = JLabel("© 2013 - 2026 Subhra Das Gupta").apply {
-            font = font.deriveFont(Font.PLAIN, 13f.px)
+        val forkNotice = JLabel("Based on Xtreme Download Manager (GPL-3.0)").apply {
+            font = font.deriveFont(Font.PLAIN, 12f.px)
+            foreground = UIManager.getColor("Label.disabledForeground")
+            horizontalAlignment = SwingConstants.CENTER
+            cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+            toolTipText = UPSTREAM_REPO_URL
+            addMouseListener(object : java.awt.event.MouseAdapter() {
+                override fun mouseClicked(e: java.awt.event.MouseEvent) {
+                    if (SwingUtilities.isLeftMouseButton(e)) openInDefaultBrowser(UPSTREAM_REPO_URL)
+                }
+            })
+        }
+
+        val copyright = JLabel("Original work © 2013 - 2026 Subhra Das Gupta").apply {
+            font = font.deriveFont(Font.PLAIN, 12f.px)
             horizontalAlignment = SwingConstants.CENTER
         }
 
-        val website = JLabel("xtremedownloadmanager.com").apply {
+        val website = JLabel("YudaHasibuan / switf-flow-download-manager").apply {
             horizontalAlignment = SwingConstants.CENTER
             foreground = UIManager.getColor("ProgressBar.foreground")
             cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
             addMouseListener(object : java.awt.event.MouseAdapter() {
                 override fun mouseClicked(e: java.awt.event.MouseEvent) {
-                    openInDefaultBrowser(WEBSITE_URL)
+                    openInDefaultBrowser(GITHUB_REPO_URL)
                 }
             })
         }
@@ -80,15 +94,16 @@ class AboutDialog private constructor(owner: Window?) : JDialog(owner) {
             gridx = 0; gridy = GridBagConstraints.RELATIVE
             fill = GridBagConstraints.HORIZONTAL
             anchor = GridBagConstraints.CENTER
-            insets = scaledInsets(6, 0, 6, 0)
+            insets = scaledInsets(5, 0, 5, 0)
             weightx = 1.0
         }
 
         panel.add(logoLabel, gc)
         panel.add(appName, gc)
+        panel.add(forkNotice, gc)
         panel.add(copyright, gc)
-        panel.add(githubLink, gc.apply { insets = scaledInsets(14, 0, 14, 0) })
-        panel.add(website, gc.apply { insets = scaledInsets(6, 0, 6, 0) })
+        panel.add(githubLink, gc.apply { insets = scaledInsets(12, 0, 12, 0) })
+        panel.add(website, gc.apply { insets = scaledInsets(4, 0, 4, 0) })
 
         contentPane.add(panel)
         //pack()

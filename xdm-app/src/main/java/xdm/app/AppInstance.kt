@@ -243,7 +243,7 @@ class AppInstance : IAppInstance {
     override fun showFatalError(message: String) {
         val show = Runnable {
             // Truly ownerless, so it has a taskbar button on Windows: with no main window yet, nothing else shows.
-            JOptionPane(message, JOptionPane.ERROR_MESSAGE).createDialog("XDM").apply {
+            JOptionPane(message, JOptionPane.ERROR_MESSAGE).createDialog(XDM_WINDOW_TITLE).apply {
                 runCatching { iconImages = windowIconImages }
                 isVisible = true
                 dispose()
@@ -510,7 +510,7 @@ class AppInstance : IAppInstance {
     private fun showRefreshWindowInternal(id: Long) {
         // Refreshing rewrites an HTTP task's link; there is nothing to refresh without one.
         if (AppContext.taskInfoDB.getHttpTask(id) == null) {
-            MessageBox.show(appWindow, "XDM", text("ERR_NO_REFRESH"))
+            MessageBox.show(appWindow, XDM_WINDOW_TITLE, text("ERR_NO_REFRESH"))
             return
         }
         // Null when the download carries no origin or Referer: the dialog then offers only the

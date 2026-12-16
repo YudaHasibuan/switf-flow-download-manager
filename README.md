@@ -1,11 +1,15 @@
 <p align="center">
-  <img src="xdm-app/src/main/resources/images/xdm-logo-256.png" height="120" alt="XDM logo"/>
+  <img src="xdm-app/src/main/resources/images/xdm-logo-256.png" height="120" alt="SwiftFlow Manager logo"/>
 </p>
 
-<h1 align="center">Xtreme Download Manager</h1>
+<h1 align="center">SwiftFlow Manager</h1>
 
 <p align="center">
-  <b>Fast, resumable downloads, torrents and one-click video grabbing - right from your browser.</b>
+  <b>Fast, resumable downloads, torrents and one-click video grabbing — redesigned with a modern Electric Cyan &amp; Deep Navy UI.</b>
+</p>
+
+<p align="center">
+  <sub>Forked from <a href="https://github.com/subhra74/xdm">Xtreme Download Manager (subhra74/xdm)</a> &middot; Licensed under <a href="LICENSE">GPL-3.0</a></sub>
 </p>
 
 <p align="center">

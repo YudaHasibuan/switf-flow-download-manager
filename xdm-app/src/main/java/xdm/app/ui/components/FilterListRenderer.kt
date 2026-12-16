@@ -56,6 +56,7 @@ class FilterListRenderer(private val countOf: (FilterItem) -> Int?) : ListCellRe
             index == list.getClientProperty(HOVER_INDEX) -> AppTheme.sidebarHover
             else -> null
         }
+        row.selected = isSelected
         label.apply {
             text = value.text
             icon = if (isSelected) value.selectedIcon else value.icon
@@ -71,6 +72,7 @@ class FilterListRenderer(private val countOf: (FilterItem) -> Int?) : ListCellRe
 
     private class PillPanel : JPanel(BorderLayout()) {
         var fill: Color? = null
+        var selected: Boolean = false
 
         init {
             isOpaque = false
@@ -81,7 +83,14 @@ class FilterListRenderer(private val countOf: (FilterItem) -> Int?) : ListCellRe
             val g2 = g.create() as Graphics2D
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             g2.color = c
-            g2.fillRoundRect(0, 0, width, height, 14.px, 14.px)
+            g2.fillRoundRect(0, 0, width, height, 12.px, 12.px)
+            if (selected) {
+                // Sleek electric-cyan indicator bar on the left edge of the active sidebar item.
+                val barW = 3.px
+                val barPad = 6.px
+                g2.color = AppTheme.accent
+                g2.fillRoundRect(0, barPad, barW, (height - 2 * barPad).coerceAtLeast(barW), barW, barW)
+            }
             g2.dispose()
         }
     }
