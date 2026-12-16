@@ -168,9 +168,9 @@ $JavaOptions = @(
 
 # One launcher, xdm-app.exe (PACKAGING.md sect. 3.3): the MSI's shortcuts carry the display name, and
 # the login entry and the xdm-app:// handler point at this same stable, space-free name.
-$AppName     = 'Xtreme Download Manager'
+$AppName     = 'SwiftFlow Manager'
 $Launcher    = 'xdm-app'
-$Vendor      = 'Subhra Das Gupta'
+$Vendor      = 'YudaHasibuan (based on Subhra Das Gupta)'
 $MainClass   = 'xdm.app.AppMain'
 $MainJar     = 'xdm-app.jar'
 $AppModule   = 'xdm.app'

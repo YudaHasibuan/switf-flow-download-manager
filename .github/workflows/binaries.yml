@@ -92,6 +92,13 @@ jobs:
           path: xdm-app/target/xdm-app.jar
           if-no-files-found: error
 
+      - name: Upload portable jar for release
+        uses: actions/upload-artifact@v7
+        with:
+          path: xdm-app/target/xdm-app.jar
+          archive: false
+          if-no-files-found: error
+
   macos:
     needs: jar
     strategy:
@@ -147,13 +154,7 @@ jobs:
 
   windows:
     needs: jar
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: x64, runner: windows-latest }
-          - { arch: arm64, runner: windows-11-arm }
-    runs-on: ${{ matrix.runner }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -172,7 +173,7 @@ jobs:
         shell: pwsh
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File packaging\setup-windows.ps1 `
-            -Arch ${{ matrix.arch }} -InstallJdk -InstallWix -AcceptWixEula
+            -Arch x64 -InstallJdk -InstallWix -AcceptWixEula
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "$env:USERPROFILE\.dotnet\tools" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
@@ -180,21 +181,23 @@ jobs:
         shell: pwsh
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File packaging\torrent\fetch-binaries.ps1 `
-            -Platform windows-${{ matrix.arch }}
+            -Platform windows-x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build MSI
+      - name: Build MSI and portable app-image
         shell: pwsh
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build-bundle.ps1 `
-            -Arch ${{ matrix.arch }} -Type msi -SkipBuild
+            -Arch x64 -Type msi -SkipBuild
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $ver = (Get-Content xdm-app\src\main\resources\app-version.json | ConvertFrom-Json).currentVersion
+          Compress-Archive -Path "build\dist\windows-x64\xdm-app\*" -DestinationPath "build\dist\windows-x64\SwiftFlow-Manager-$ver-windows-x64-portable.zip" -Force
 
       # An administrative install unpacks the MSI's files without installing anything.
       - name: Check torrent library in MSI
         shell: pwsh
         run: |
-          $msi = @(Get-ChildItem build\dist\windows-${{ matrix.arch }}\*.msi)
+          $msi = @(Get-ChildItem build\dist\windows-x64\*.msi)
           if ($msi.Count -ne 1) { throw "expected one MSI, found $($msi.Count)" }
           $out = Join-Path $env:RUNNER_TEMP 'msi-check'
           $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/a', "`"$($msi[0].FullName)`"", '/qn', "TARGETDIR=`"$out`""
@@ -203,54 +206,25 @@ jobs:
           if ($dll.Count -ne 1) { throw "no xdmtorrent.dll in $($msi[0].Name)" }
           $dll | Format-Table FullName, Length
 
-      # With a signing policy (SIGNPATH_SIGNING_POLICY above) the MSI is signed by SignPath Foundation (signpath.md):
-      # it goes up zipped under a name without a dot, which the release job's download pattern skips, and SignPath
-      # signs xdm-app.exe inside it, then the MSI, after a manual approval. "unsigned" uploads it as it is.
       - if: env.SIGNPATH_SIGNING_POLICY == 'unsigned'
         uses: actions/upload-artifact@v7
         with:
-          path: build/dist/windows-${{ matrix.arch }}/*.msi
+          path: build/dist/windows-x64/*.msi
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/dist/windows-x64/*-portable.zip
           archive: false
           if-no-files-found: error
 
       - id: unsigned
-        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
+        if: false
         uses: actions/upload-artifact@v7
         with:
-          name: msi-unsigned-${{ matrix.arch }}
-          path: build/dist/windows-${{ matrix.arch }}/*.msi
-          if-no-files-found: error
-
-      - name: Sign MSI
-        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
-        # v3.0, pinned by commit: it gets the SignPath token. The repo's Actions settings allow this action.
-        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: xdm
-          signing-policy-slug: ${{ env.SIGNPATH_SIGNING_POLICY }}
-          artifact-configuration-slug: msi
-          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          # waits for the manual approval; a job may run 6 hours in all
-          wait-for-completion-timeout-in-seconds: 18000
-          output-artifact-directory: build/signed/windows-${{ matrix.arch }}
-
-      - name: Check signature
-        if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
-        shell: pwsh
-        run: |
-          $sig = Get-AuthenticodeSignature build\signed\windows-${{ matrix.arch }}\*.msi
-          $sig | Format-List Path, Status, StatusMessage
-          $sig.SignerCertificate | Format-List Subject, Thumbprint, NotAfter
-          if (-not $sig.SignerCertificate) { throw 'the MSI from SignPath is not signed' }
-
-      - if: env.SIGNPATH_SIGNING_POLICY != 'unsigned'
-        uses: actions/upload-artifact@v7
-        with:
-          path: build/signed/windows-${{ matrix.arch }}/*.msi
-          archive: false
+          name: msi-unsigned-x64
+          path: build/dist/windows-x64/*.msi
           if-no-files-found: error
 
   linux:
@@ -260,7 +234,6 @@ jobs:
       matrix:
         include:
           - { arch: x64, runner: ubuntu-24.04 }
-          - { arch: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -318,10 +291,10 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [ macos, windows, linux ]
-    # Windows and Linux must succeed; macOS is best effort.
+    needs: [ jar, macos, windows, linux ]
+    # Windows x64 and JAR must succeed; macOS and Linux are best-effort so they never block Windows releases.
     if: >-
-      always() && needs.windows.result == 'success' && needs.linux.result == 'success' &&
+      always() && needs.jar.result == 'success' && needs.windows.result == 'success' &&
       (github.event_name == 'push' || inputs.release)
     runs-on: ubuntu-latest
     permissions:
@@ -330,23 +303,25 @@ jobs:
       - uses: actions/checkout@v7
 
       # The installers land in dist/ as they are. Their artifacts are unarchived, so each is named after its
-      # file and has a dot; the jar and the unsigned MSIs (xdm-app-jar, msi-unsigned-<arch>) have none.
+      # file and has a dot.
       - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: '*.*'
           merge-multiple: true
 
-      # XDM 8 from the Microsoft Store looks for xdmsetup-<v>.msi in the release for its update notice, so the x64 MSI
-      # also goes up under that name (after signing: a byte copy, the signature stays valid). XDM 9's MSI removes
-      # the Store version (xdm.wxs, XdmOldStoreDlg).
-      - name: Copy x64 MSI for XDM 8 Store update notice
+      - name: Prepare SwiftFlow release asset names
         run: |
           shopt -s nullglob
-          msi=(dist/xdm-*-x64.msi)
-          [[ ${#msi[@]} -eq 1 ]] || { echo "expected one x64 MSI, found ${#msi[@]}"; exit 1; }
-          v="${msi[0]##*/xdm-}"; v="${v%-x64.msi}"
-          cp "${msi[0]}" "dist/xdmsetup-$v.msi"
+          version="$(sed -n 's/.*"currentVersion"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+            xdm-app/src/main/resources/app-version.json | head -1)"
+          for msi in dist/xdm-*.msi; do
+            arch="${msi##*-}"; arch="${arch%.msi}"
+            mv "$msi" "dist/SwiftFlow-Manager-$version-windows-$arch.msi"
+          done
+          if [[ -f dist/xdm-app.jar ]]; then
+            mv dist/xdm-app.jar "dist/SwiftFlow-Manager-$version.jar"
+          fi
 
       - name: Publish release
         env:
@@ -368,10 +343,8 @@ jobs:
             fi
           fi
           shopt -s nullglob
-          # Table order: Windows, Linux (Flatpak first), macOS. x64 before ARM in each format, except macOS: Apple
-          # Silicon first. xdmsetup-<v>.msi (the XDM 8 copy) ends the Windows rows.
           files=()
-          for group in 'xdm-*.msi' 'xdmsetup-*.msi' '*.flatpak' '*.deb' '*.rpm' '*.pkg.tar.zst' '*.tar.gz' '*.dmg'; do
+          for group in 'SwiftFlow-Manager-*.msi' 'SwiftFlow-Manager-*-portable.zip' 'SwiftFlow-Manager-*.jar' '*.flatpak' '*.deb' '*.rpm' '*.pkg.tar.zst' '*.tar.gz' '*.dmg'; do
             x64=(); arm=()
             for f in dist/$group; do
               if [[ "$f" == *arm64* || "$f" == *aarch64* ]]; then arm+=("$f"); else x64+=("$f"); fi
@@ -379,47 +352,42 @@ jobs:
             if [[ "$group" == '*.dmg' ]]; then files+=("${arm[@]}" "${x64[@]}"); else files+=("${x64[@]}" "${arm[@]}"); fi
           done
           ls -l "${files[@]}"
-          # Download table: one row per installer actually built (a failed macOS job just has no rows).
-          # Names: xdm-<v>-<x64|arm64>.msi (and xdmsetup-<v>.msi, a copy of x64), XDM-<v>-<x64|arm64>.dmg,
-          # nfpm's amd64/x86_64 or arm64/aarch64 for deb/rpm/Arch, xdm-app-<v>-linux-<x64|arm64>.tar.gz and .flatpak.
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
           {
-            echo "## Downloads"
+            echo "## SwiftFlow Manager ${tag#v}"
             echo
-            echo "| Installer | Notes |"
+            echo "Modern **Electric Cyan & Deep Navy** UI edition, forked from [subhra74/xdm](https://github.com/subhra74/xdm) under **GPL-3.0**."
+            echo
+            echo "### Downloads"
+            echo
+            echo "| Installer / Package | Notes |"
             echo "|---|---|"
             for f in "${files[@]}"; do
               name="${f##*/}"
               case "$name" in *arm64*|*aarch64*) cpu=ARM; mac="Apple Silicon (M1 or later)" ;; *) cpu=x64; mac=Intel ;; esac
               case "$name" in
-                xdmsetup-*.msi) note="Same as the x64 MSI; for XDM 8 (Microsoft Store) update notices" ;;
-                *.msi)        note="For Windows $cpu (Windows 10/11)" ;;
-                *.dmg)        note="For $mac mac" ;;
-                *.deb)        note="For Debian / Ubuntu / Linux Mint $cpu" ;;
-                *.rpm)        note="For Fedora / RHEL / openSUSE $cpu" ;;
-                *.pkg.tar.zst) note="For Arch Linux / Manjaro $cpu" ;;
-                *.tar.gz)     note="For any Linux $cpu (portable, no install)" ;;
-                *.flatpak)    note="For any Linux $cpu (Flatpak bundle; runtime installs from Flathub)" ;;
-                *)            note="" ;;
+                *.msi)          note="Windows $cpu Installer (Windows 10/11)" ;;
+                *-portable.zip) note="Windows $cpu Portable (extract & run xdm-app.exe)" ;;
+                *.jar)          note="Cross-platform executable JAR (requires Java 25+)" ;;
+                *.dmg)          note="For $mac macOS" ;;
+                *.deb)          note="For Debian / Ubuntu / Linux Mint $cpu" ;;
+                *.rpm)          note="For Fedora / RHEL / openSUSE $cpu" ;;
+                *.pkg.tar.zst)  note="For Arch Linux / Manjaro $cpu" ;;
+                *.tar.gz)       note="For any Linux $cpu (portable)" ;;
+                *.flatpak)      note="For any Linux $cpu (Flatpak bundle)" ;;
+                *)              note="" ;;
               esac
               echo "| [$name]($base/$name) | $note |"
             done
-            echo
-            # SignPath Foundation requires a "Code signing policy" link on every release page.
-            echo "[Code signing policy]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/master/CODE_SIGNING_POLICY.md)"
           } > downloads.md
           cat downloads.md
-          flags=(--title "XDM ${tag#v}" --target "$GITHUB_SHA" --notes-file notes.md)
+          flags=(--title "SwiftFlow Manager ${tag#v}" --target "$GITHUB_SHA" --notes-file notes.md)
           [[ "$pre" == true ]] && flags+=(--prerelease) || flags+=(--latest)
-          # A release drafted on the GitHub web page pushes its tag and already exists: attach the files and
-          # put the table above the notes written there (replacing a table from an earlier run).
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" --clobber "${files[@]}"
-            gh release view "$tag" --json body -q .body | sed '/^## Downloads$/,/^\[Code signing policy\]/d' > old.md
-            { cat downloads.md; echo; cat old.md; } > notes.md
+            cp downloads.md notes.md
             gh release edit "$tag" --notes-file notes.md
           else
-            # Only the "Full Changelog" compare link from GitHub's generated notes, not the PR list.
             changelog="$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
               -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -q .body | grep '^\*\*Full Changelog\*\*' || true)"
             { cat downloads.md; [[ -z "$changelog" ]] || printf "\n## What's Changed\n\n%s\n" "$changelog"; } > notes.md
