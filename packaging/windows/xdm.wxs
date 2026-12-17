@@ -67,9 +67,9 @@
     <Launch Condition="Installed OR NOT (MSIINSTALLPERUSER = 1 AND XDM8_MACHINE)"
             Message="Xtreme Download Manager 8 is installed for all users. Uninstall it first, or install this version for all users." />
     <Launch Condition="Installed OR NOT (MSIINSTALLPERUSER = 1 AND XDM9_MACHINE)"
-            Message="Xtreme Download Manager is already installed for all users on this computer." />
+            Message="SwiftFlow Manager is already installed for all users on this computer." />
     <Launch Condition="Installed OR MSIINSTALLPERUSER = 1 OR NOT XDM9_USER"
-            Message="Xtreme Download Manager is installed for your account only. Uninstall it from Settings &gt; Apps first." />
+            Message="SwiftFlow Manager is installed for your account only. Uninstall it from Settings &gt; Apps first." />
     <!-- §5.8: the collector. ZGC needs Windows 10 1803 (build 17134) or later; the JVM exits at startup on older
          builds. The Installer's own VersionNT/WindowsBuild report 8.1 on Windows 10 (msiexec's manifest), so
          the build comes from the registry: a REG_SZ of digits, which a condition compares as an integer (a
@@ -166,9 +166,12 @@
     <Icon Id="XdmIcon" SourceFile="$(var.IconFile)" />
     <Property Id="ARPPRODUCTICON" Value="XdmIcon" />
 
-    <!-- Per-user installs (MSIINSTALLPERUSER=1) are redirected to %LOCALAPPDATA%\Programs\XDM. -->
+    <!-- Per-user installs (MSIINSTALLPERUSER=1) are redirected to %LOCALAPPDATA%\Programs\SwiftFlow Manager. -->
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="XDM" />
+      <Directory Id="INSTALLFOLDER" Name="SwiftFlow Manager" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="StartMenuAppFolder" Name="SwiftFlow Manager" />
     </StandardDirectory>
 
     <Feature Id="Main" Title="SwiftFlow Manager" Level="1">
@@ -326,9 +329,10 @@
     <!-- HKMU is HKLM for a per-machine install and HKCU for a per-user one; the value doubles as the marker
          the launch conditions above look for. -->
     <ComponentGroup Id="Shortcuts">
-      <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Directory="StartMenuAppFolder">
         <Shortcut Id="StartMenuShortcut" Name="SwiftFlow Manager" Description="SwiftFlow Manager"
                   Target="[INSTALLFOLDER]xdm-app.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveStartMenuAppFolder" On="uninstall" />
         <!-- 9.0.1 named it "Xtreme Download Manager". Its removal deletes that shortcut since 9.0.9 removes the
              old version first (§5.1); kept for a 9.0.1 shortcut left behind by an earlier upgrade. -->
         <RemoveFile Id="OldStartMenuShortcut" Name="Xtreme Download Manager.lnk" On="install" />
@@ -337,7 +341,7 @@
       <!-- [ProductCode] is written into the shortcut at install time. Every build has a new ProductCode; an update
            removes the old version (and its shortcut) first, then writes this one. msiexec /x works without
            elevation for a per-user install. -->
-      <Component Id="UninstallShortcut" Directory="ProgramMenuFolder">
+      <Component Id="UninstallShortcut" Directory="StartMenuAppFolder">
         <Shortcut Id="UninstallShortcut" Name="Uninstall SwiftFlow Manager"
                   Description="Uninstall SwiftFlow Manager"
                   Target="[System64Folder]msiexec.exe" Arguments="/x [ProductCode]" />
@@ -382,7 +386,7 @@
     <ComponentGroup Id="UrlScheme" Directory="INSTALLFOLDER">
       <Component Id="UrlSchemeKeys">
         <RegistryKey Root="HKMU" Key="Software\Classes\xdm-app">
-          <RegistryValue Type="string" Value="URL:Xtreme Download Manager Protocol" KeyPath="yes" />
+          <RegistryValue Type="string" Value="URL:SwiftFlow Manager Protocol" KeyPath="yes" />
           <!-- The marker that makes the key a URL scheme; its (empty) data is ignored. -->
           <RegistryValue Name="URL Protocol" Type="string" Value="" />
           <RegistryKey Key="shell\open\command">
@@ -412,14 +416,14 @@
           </RegistryKey>
         </RegistryKey>
         <RegistryValue Root="HKMU" Key="Software\Classes\.torrent\OpenWithProgids" Name="XDM.Torrent" Type="string" Value="" />
-        <RegistryKey Root="HKMU" Key="Software\Xtreme Download Manager\Capabilities">
+        <RegistryKey Root="HKMU" Key="Software\SwiftFlow Manager\Capabilities">
           <RegistryValue Name="ApplicationName" Type="string" Value="SwiftFlow Manager" />
           <RegistryValue Name="ApplicationDescription" Type="string" Value="Download manager with torrent support" />
           <RegistryValue Key="URLAssociations" Name="magnet" Type="string" Value="XDM.Magnet" />
           <RegistryValue Key="FileAssociations" Name=".torrent" Type="string" Value="XDM.Torrent" />
         </RegistryKey>
-        <RegistryValue Root="HKMU" Key="Software\RegisteredApplications" Name="Xtreme Download Manager"
-                       Type="string" Value="Software\Xtreme Download Manager\Capabilities" />
+        <RegistryValue Root="HKMU" Key="Software\RegisteredApplications" Name="SwiftFlow Manager"
+                       Type="string" Value="Software\SwiftFlow Manager\Capabilities" />
       </Component>
     </ComponentGroup>
   </Fragment>
